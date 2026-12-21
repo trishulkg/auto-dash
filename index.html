@@ -186,7 +186,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(60,1,.1,320);
 function tex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t}
 scene.background=tex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#3f93db');gr.addColorStop(.5,'#a9d6ee');gr.addColorStop(.8,'#ffe0ae');gr.addColorStop(1,'#ffe0ae');g.fillStyle=gr;g.fillRect(0,0,w,h)});
-scene.fog=new THREE.Fog(0xffe0ae,55,150);
+scene.fog=new THREE.Fog(0xffe0ae,60,170);
 scene.add(new THREE.HemisphereLight(0xfff4e0,0x8c7a5a,.95));
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-6,12,5);scene.add(sun);
 
@@ -197,7 +197,7 @@ const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
 const cyl=(a,b,h,s,m)=>new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),m);
 const sph=(r,m)=>new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m);
 const add=(g,m,x,y,z)=>{m.position.set(x,y,z);g.add(m);return m};
-const LANES=[-2.2,0,2.2],SPAWN=-130,GRAV=24,JV=8.8,LEN=240;
+const LANES=[-2.2,0,2.2],SPAWN=-150,GRAV=24,JV=8.8,LEN=240;
 
 /* ---------- road, curb, sidewalks (scrolling textures) ---------- */
 const scrollers=[];
@@ -225,11 +225,19 @@ for(const s of [-1,1]){
 const groundM=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mat(0xb89a6a));groundM.rotation.x=-PI/2;groundM.position.set(0,-.05,-120);scene.add(groundM);
 
 /* ---------- textures for signs & vehicles (built after font loads) ---------- */
-let signTex=[],winTex,busSideT,busBackT,truckBackT,truckSideT,barrT,bumpT,plateT;
+let coinRsT,coinOmT,noteT,signTex=[],winTex,busSideT,busBackT,truckBackT,truckSideT,barrT,bumpT,plateT;
 const SIGNS=[['चाय','CHAI STALL','#c0392b','#fff3c4'],['मिठाई','SWEETS','#ff8a00','#3d1200'],['पान','PAAN CORNER','#1e7b3a','#ffffff'],['किराना','KIRANA STORE','#1f4fa8','#ffe14d'],['ढाबा','DHABA','#7a1f8f','#ffffff'],['दवाई','MEDICAL','#0f8f7a','#ffffff'],['मोबाइल','RECHARGE','#e0245e','#ffffff'],['दर्ज़ी','TAILOR','#333333','#ffd23f'],['समोसा','SAMOSA','#d35400','#fff7d6'],['जूते','SHOE HOUSE','#2c6e49','#fefae0'],['फल','FRUITS','#5b8c00','#fffbe0'],['साइकिल','CYCLE REPAIR','#14558f','#ffffff']];
 const F='"Baloo 2",sans-serif';
 function fitText(g,txt,weight,size,maxW){let s=size;do{g.font=`${weight} ${s}px ${F}`;s-=2}while(g.measureText(txt).width>maxW&&s>14)}
 function makeTextures(){
+  const face=sym=>tex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(100,90,10,128,128,130);gr.addColorStop(0,'#fff1a8');gr.addColorStop(.55,'#ffc21a');gr.addColorStop(1,'#c98a00');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.strokeStyle='#a86f00';g.lineWidth=10;g.beginPath();g.arc(128,128,112,0,7);g.stroke();g.setLineDash([4,8]);g.lineWidth=4;g.beginPath();g.arc(128,128,96,0,7);g.stroke();g.setLineDash([]);
+    g.textAlign='center';g.textBaseline='middle';g.font=`800 150px ${F}`;g.fillStyle='#a86f00';g.fillText(sym,132,142);g.fillStyle='#fff3c0';g.fillText(sym,126,136)});
+  coinRsT=face('₹');coinOmT=face('ॐ');
+  noteT=tex(256,124,(g,w,h)=>{g.fillStyle='#b9a6d9';g.fillRect(0,0,w,h);g.strokeStyle='#6d4fa0';g.lineWidth=5;g.strokeRect(5,5,w-10,h-10);
+    g.fillStyle='rgba(109,79,160,.25)';for(let i=0;i<10;i++){g.beginPath();g.arc(190,62,8+i*5,0,7);g.stroke()}
+    g.fillStyle='#ffffff';g.beginPath();g.ellipse(190,62,30,38,0,0,7);g.fill();
+    g.fillStyle='#4a2f7a';g.textBaseline='middle';g.font=`800 48px ${F}`;g.fillText('₹100',20,64);g.font=`700 15px ${F}`;g.fillText('AUTO DASH BANK',22,24);g.fillText('सौ रुपये',22,104)});
   signTex=SIGNS.map(([hi,en,bg,fg])=>tex(512,128,(g,w,h)=>{
     g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=fg;g.lineWidth=6;g.strokeRect(9,9,w-18,h-18);
     g.fillStyle=fg;g.textBaseline='middle';
@@ -312,8 +320,9 @@ const BUILD={
     const wt=new THREE.Mesh(new THREE.CircleGeometry(.45,16),new THREE.MeshLambertMaterial({color:0x5c7a8a}));wt.rotation.x=-PI/2;add(g,wt,.1,.025,.05);
     return {m:g,kind:'jump',hw:.7,hd:.6,h:.25};},
   bump(){const g=new THREE.Group();add(g,box(2.15,.16,.6,new THREE.MeshLambertMaterial({map:bumpT})),0,.08,0);return {m:g,kind:'bump',hw:1.07,hd:.3,h:.2};},
-  coin(){const m=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.08,20).rotateX(PI/2),new THREE.MeshLambertMaterial({color:0xffc400,emissive:0x5a3a00}));
-    const g=new THREE.Group();g.add(m);return {m:g,kind:'coin'};},
+  coin(){return goldCoin(coinRsT,.36,5)},
+  om(){const o=goldCoin(coinOmT,.5,50);const halo=new THREE.Mesh(new THREE.RingGeometry(.58,.72,28),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.55,side:THREE.DoubleSide}));o.m.add(halo);return o},
+  note(){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.62),new THREE.MeshLambertMaterial({map:noteT,side:THREE.DoubleSide,emissive:0x222222}));g.add(m);return {m:g,kind:'coin',val:100,spin:1.2}},
   chai(){const g=new THREE.Group();add(g,cyl(.3,.2,.5,14,mat(0xa0522d)),0,0,0);add(g,cyl(.27,.27,.03,14,mat(0xd9a066)),0,.24,0);
     const st=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6});for(let i=0;i<3;i++)add(g,sph(.09+i*.02,st),(i-1)*.08,.45+i*.18,0);
     return {m:g,kind:'chai'};},
@@ -329,6 +338,8 @@ const BUILD={
     add(g,cop,4.9,.26,-.4);
     return {m:g,kind:'signal',red,yel,grn};}
 };
+function goldCoin(t,r,val){const side=new THREE.MeshLambertMaterial({color:0xd99a00,emissive:0x4a2f00}),f=new THREE.MeshLambertMaterial({map:t,emissive:0x3a2600});
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.09,28).rotateX(PI/2),[side,f,f]);const g=new THREE.Group();g.add(m);return {m:g,kind:'coin',val,spin:3}}
 const objs=[],pool={};
 function spawn(type,x,y,z){
   const p=pool[type]||(pool[type]=[]);let o=p.pop();
@@ -369,7 +380,7 @@ function makeProp(s,i){
 let state='menu',lane=1,px=0,py=0,vy=0,ground=true,braking=false,speed=10,dist=0,rs=0,t=0,spawnAcc=0,gap=18,sigAcc=0,nextSig=320,magnet=0,deadT=0,shake=0,reason='',lastHud='',tilt=0;
 
 function resetRun(){
-  freeAll();lane=1;px=0;py=0;vy=0;ground=true;braking=false;speed=14;dist=0;rs=0;t=0;spawnAcc=-30;gap=18;sigAcc=0;nextSig=280;magnet=0;shake=0;
+  freeAll();lane=1;px=0;py=0;vy=0;ground=true;braking=false;speed=20;dist=0;rs=0;t=0;spawnAcc=-30;gap=18;sigAcc=0;nextSig=280;magnet=0;shake=0;
   auto.rotation.set(0,0,0);
 }
 function startGame(){
@@ -410,7 +421,9 @@ function spawnRow(z){
     const x=LANES[l];
     if(k==='coins'){
       if(random()<.06&&magnet<=0){spawn('chai',x,1,z);return}
-      for(let i=0;i<5;i++)spawn('coin',x,.9,z-i*2.6);
+      if(random()<.07){spawn('note',x,1.1,z-5);return}
+      const omAt=random()<.18?2:-1;
+      for(let i=0;i<5;i++)spawn(i===omAt?'om':'coin',x,i===omAt?1.1:.9,z-i*2.6);
     }else if(k!=='none'){
       const o=spawn(k,x,0,z);
       if(k==='cow')o.m.rotation.y=random()<.5?0:PI;
@@ -469,7 +482,7 @@ function frame(now){
 function update(dt){
   if(state==='play'){
     t+=dt;
-    const top=min(34,15+t*.28);
+    const top=min(46,21+t*.42);
     speed=braking?max(0,speed-40*dt):min(top,speed+(speed<top-3?14:4)*dt);
     if(magnet>0)magnet-=dt;
     spawnAcc+=speed*dt;sigAcc+=speed*dt;
@@ -481,7 +494,7 @@ function update(dt){
   const d=speed*dt;
 
   // player
-  const tx=LANES[lane];const prev=px;px+=(tx-px)*min(1,dt*13);
+  const tx=LANES[lane];const prev=px;px+=(tx-px)*min(1,dt*16);
   if(!ground){vy-=GRAV*dt;py+=vy*dt;if(py<=0){py=0;vy=0;ground=true}}
   tilt+=(((px-prev)/max(dt,.001))*-.03-tilt)*min(1,dt*10);
   auto.position.set(px,py,0);
@@ -502,11 +515,11 @@ function update(dt){
   for(let i=objs.length-1;i>=0;i--){
     const o=objs[i],p=o.m.position;p.z+=d;
     if(o.kind==='coin'||o.kind==='chai'){
-      o.m.rotation.y+=dt*(o.kind==='coin'?5:1.5);
+      o.m.rotation.y+=dt*(o.spin||1.5);if(o.type==='note')o.m.rotation.z=sin(t*4+p.z)*.25;
       if(magnet>0&&o.kind==='coin'&&p.z>-16&&p.z<2){p.x+=(px-p.x)*min(1,dt*9);p.y+=(py+.9-p.y)*min(1,dt*9);p.z+=(0-p.z)*min(1,dt*6)}
       if(state==='play'&&abs(p.x-px)<.9&&abs(p.z)<1.3&&abs(p.y-(py+.9))<1.3){
         o.m.visible=false;pool[o.type].push(o);objs.splice(i,1);
-        if(o.kind==='coin'){rs+=5;sfx.coin()}else{magnet=10;sfx.chai();toast('Chai power! Coin magnet')}
+        if(o.kind==='coin'){rs+=o.val;sfx.coin();if(o.val>=50){sfx.chai();toast(o.type==='om'?'ॐ  +₹50':'₹100 note!')}}else{magnet=10;sfx.chai();toast('Chai power! Coin magnet')}
         continue;
       }
     }else if(o.kind==='signal'){
@@ -553,7 +566,7 @@ function update(dt){
 
 /* ================= BOOT ================= */
 async function init(){
-  try{await Promise.race([Promise.all([document.fonts.load(`700 40px "Baloo 2"`,'चाय'),document.fonts.load(`800 40px "Baloo 2"`,'HORN')]),new Promise(r=>setTimeout(r,2000))])}catch(e){}
+  try{await Promise.race([Promise.all([document.fonts.load(`700 40px "Baloo 2"`,'चाय ॐ ₹'),document.fonts.load(`800 40px "Baloo 2"`,'HORN')]),new Promise(r=>setTimeout(r,2000))])}catch(e){}
   makeTextures();
   auto=makeAuto();
   for(const s of [-1,1]){let z=24;for(let i=0;i<20;i++){const b=newBuilding(s);shapeBuilding(b,z);z=b.g.position.z-b.len/2}}
