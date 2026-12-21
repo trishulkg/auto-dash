@@ -225,7 +225,7 @@ for(const s of [-1,1]){
 const groundM=new THREE.Mesh(new THREE.PlaneGeometry(400,400),mat(0xb89a6a));groundM.rotation.x=-PI/2;groundM.position.set(0,-.05,-120);scene.add(groundM);
 
 /* ---------- textures for signs & vehicles (built after font loads) ---------- */
-let coinRsT,coinOmT,noteT,signTex=[],winTex,busSideT,busBackT,truckBackT,truckSideT,barrT,bumpT,plateT;
+let coinRsT,coinOmT,noteT,signTex=[],winTex,busSideT,busBackT,truckBackTs=[],truckSideTs=[],truckCabs=[],barrT,bumpT,plateT;
 const SIGNS=[['चाय','CHAI STALL','#c0392b','#fff3c4'],['मिठाई','SWEETS','#ff8a00','#3d1200'],['पान','PAAN CORNER','#1e7b3a','#ffffff'],['किराना','KIRANA STORE','#1f4fa8','#ffe14d'],['ढाबा','DHABA','#7a1f8f','#ffffff'],['दवाई','MEDICAL','#0f8f7a','#ffffff'],['मोबाइल','RECHARGE','#e0245e','#ffffff'],['दर्ज़ी','TAILOR','#333333','#ffd23f'],['समोसा','SAMOSA','#d35400','#fff7d6'],['जूते','SHOE HOUSE','#2c6e49','#fefae0'],['फल','FRUITS','#5b8c00','#fffbe0'],['साइकिल','CYCLE REPAIR','#14558f','#ffffff']];
 const F='"Baloo 2",sans-serif';
 function fitText(g,txt,weight,size,maxW){let s=size;do{g.font=`${weight} ${s}px ${F}`;s-=2}while(g.measureText(txt).width>maxW&&s>14)}
@@ -248,18 +248,36 @@ function makeTextures(){
   winTex=tex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#e8e0d0';g.fillRect(0,100,w,8);g.fillStyle='#3d4a5a';g.fillRect(30,22,68,62);g.fillStyle='#6f8aa0';g.fillRect(34,26,28,54);g.fillStyle='#d8d0c0';g.fillRect(26,84,76,6)});
   busSideT=tex(512,192,(g,w,h)=>{g.fillStyle='#d8432a';g.fillRect(0,0,w,h);g.fillStyle='#f5f0e6';g.fillRect(0,118,w,14);g.fillStyle='#22313f';for(let x=20;x<w-20;x+=62)g.fillRect(x,28,52,62);g.fillStyle='#f5f0e6';g.font=`800 26px ${F}`;g.fillText('CITY BUS',w-150,166)});
   busBackT=tex(256,256,(g,w,h)=>{g.fillStyle='#d8432a';g.fillRect(0,0,w,h);g.fillStyle='#22313f';g.fillRect(24,30,208,80);g.fillStyle='#111';g.fillRect(60,4,136,22);g.fillStyle='#ffae00';g.font=`800 18px ${F}`;g.textAlign='center';g.fillText('ROUTE 427',w/2,21);g.fillStyle='#f5f0e6';g.fillRect(0,150,w,12);g.fillStyle='#ff2a1a';g.fillRect(14,190,34,22);g.fillRect(w-48,190,34,22);g.fillStyle='#ffd21f';g.fillRect(88,200,80,26);g.fillStyle='#111';g.font=`800 16px ${F}`;g.fillText('DL 1PC 4271',w/2,219)});
-  truckBackT=tex(256,256,(g,w,h)=>{
-    g.fillStyle='#ffb300';g.fillRect(0,0,w,h);
-    const cs=['#e0245e','#1f4fa8','#13863b','#7a1f8f'];
-    for(let i=0;i<16;i++){g.fillStyle=cs[i%4];g.beginPath();g.arc(8+i*16,10,7,0,7);g.fill();g.beginPath();g.arc(8+i*16,h-10,7,0,7);g.fill()}
-    g.textAlign='center';g.fillStyle='#c0122c';g.font=`800 40px ${F}`;g.fillText('HORN',w/2,78);
-    g.fillStyle='#1f4fa8';g.font=`800 30px ${F}`;g.fillText('OK',w/2,112);
-    g.fillStyle='#c0122c';g.font=`800 40px ${F}`;g.fillText('PLEASE',w/2,150);
-    g.fillStyle='#13863b';g.font=`700 18px ${F}`;g.fillText('USE DIPPER AT NIGHT',w/2,184);
-    g.fillStyle='#ff2a1a';g.fillRect(14,206,30,20);g.fillRect(w-44,206,30,20);
-    g.fillStyle='#ffd21f';g.strokeStyle='#111';g.lineWidth=2;g.fillRect(84,204,88,26);g.strokeRect(84,204,88,26);g.fillStyle='#111';g.font=`800 15px ${F}`;g.fillText('HR 55 T 9087',w/2,223);
-  });
-  truckSideT=tex(256,128,(g,w,h)=>{g.fillStyle='#1f7fbf';g.fillRect(0,0,w,h);g.fillStyle='#ffd21f';g.fillRect(0,0,w,14);g.fillRect(0,h-14,w,14);g.fillStyle='#fff';g.font=`800 30px ${F}`;g.textAlign='center';g.fillText('ROADWAYS',w/2,76)});
+  const TRUCKS=[
+    ['#ffb300','#c0122c','#1f4fa8',['बुरी नज़र वाले','तेरा मुँह काला'],'BURI NAZAR WALE TERA MUH KAALA','#1f7fbf'],
+    ['#1f9e6e','#ffd21f','#c0122c',['देखो मगर','प्यार से'],'DEKHO MAGAR PYAR SE','#d6336c'],
+    ['#d6336c','#ffe14d','#0b5a26',['मेरा भारत','महान'],'MERA BHARAT MAHAN','#ff8a00'],
+    ['#2f5fd0','#ffd21f','#ff4f7b',['माँ का','आशीर्वाद'],'MAA KA ASHIRWAD','#13863b'],
+    ['#e8590c','#fff3c4','#14558f',['जलने वाले','जलते रहो'],'JALNE WALE JALTE RAHO','#7b2cbf'],
+    ['#7b2cbf','#ffd21f','#2bd99f',['फिर','मिलेंगे'],'PHIR MILENGE','#c0122c']];
+  const PLATES=['RJ 14 GA 2231','PB 10 CX 7781','UP 32 T 4410','MH 12 KQ 0909','HR 55 T 9087','GJ 01 AB 5521'];
+  truckBackTs=TRUCKS.map(([bg,a1,a2,hi,ro],k)=>tex(256,280,(g,w,h)=>{
+    g.fillStyle=bg;g.fillRect(0,0,w,h);
+    const cs=[a1,a2,'#ffffff','#111111'];
+    for(let i=0;i<28;i++){g.fillStyle=cs[i%4];g.fillRect(i*10,0,10,8);g.fillRect(i*10,h-8,10,8);g.fillRect(0,i*10,8,10);g.fillRect(w-8,i*10,8,10)}
+    for(let i=0;i<12;i++){g.fillStyle=i%2?a1:a2;g.beginPath();g.moveTo(12+i*20,10);g.lineTo(32+i*20,10);g.lineTo(22+i*20,30);g.fill()}
+    for(const x of [62,194]){ // painted nazar eyes
+      g.fillStyle='#fff';g.beginPath();g.ellipse(x,56,30,14,0,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=4;g.stroke();
+      g.fillStyle='#1f4fa8';g.beginPath();g.arc(x,56,10,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(x,56,5,0,7);g.fill();
+      g.lineWidth=3;for(let j=-3;j<=3;j++){g.beginPath();g.moveTo(x+j*8,43);g.lineTo(x+j*10,34);g.stroke()}}
+    g.fillStyle=a1;for(let j=0;j<6;j++){g.beginPath();g.ellipse(128+Math.cos(j)*0,56,6,16,j*PI/3,0,7);g.fill()}g.fillStyle=a2;g.beginPath();g.arc(128,56,6,0,7);g.fill();
+    g.textAlign='center';g.textBaseline='middle';
+    hi.forEach((ln,i)=>{fitText(g,ln,800,40,220);g.fillStyle='#111';g.fillText(ln,130,104+i*38);g.fillStyle=i?a2:a1;g.fillText(ln,128,101+i*38)});
+    fitText(g,ro,700,16,220);g.fillStyle='#111';g.fillText(ro,128,176);
+    g.fillStyle='#111';g.fillRect(14,190,w-28,30);fitText(g,'HORN OK PLEASE',800,22,210);g.fillStyle=a1==='#ffffff'?'#ffd21f':a1;g.fillText('HORN OK PLEASE',128,206);
+    g.fillStyle='#ff2a1a';g.fillRect(16,232,30,20);g.fillRect(w-46,232,30,20);g.fillStyle='#ffd21f';g.beginPath();g.arc(31,262,6,0,7);g.arc(w-31,262,6,0,7);g.fill();
+    g.fillStyle='#ffd21f';g.strokeStyle='#111';g.lineWidth=2;g.fillRect(76,230,104,26);g.strokeRect(76,230,104,26);g.fillStyle='#111';fitText(g,PLATES[k],800,16,96);g.fillText(PLATES[k],128,244);
+  }));
+  truckSideTs=TRUCKS.map(([bg,a1,a2,hi,ro,side])=>tex(256,128,(g,w,h)=>{g.fillStyle=side;g.fillRect(0,0,w,h);
+    for(let i=0;i<26;i++){g.fillStyle=i%2?a1:'#fff';g.fillRect(i*10,0,10,10);g.fillRect(i*10,h-10,10,10)}
+    for(const x of [30,226]){for(let j=0;j<6;j++){g.fillStyle=j%2?a1:a2;g.beginPath();g.ellipse(x,64,5,14,j*PI/3,0,7);g.fill()}}
+    g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';fitText(g,'ALL INDIA PERMIT',800,26,160);g.fillText('ALL INDIA PERMIT',128,64)}));
+  truckCabs=TRUCKS.map(t=>t[0]);
   barrT=tex(256,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'#d91a1a';g.beginPath();g.moveTo(i*40-20,h);g.lineTo(i*40+20,0);g.lineTo(i*40+60,0);g.lineTo(i*40+20,h);g.fill()}g.fillStyle='#1f2f6b';g.fillRect(70,14,116,36);g.fillStyle='#fff';g.font=`800 26px ${F}`;g.textAlign='center';g.fillText('POLICE',128,42)});
   bumpT=tex(256,32,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#111':'#ffd21f';g.fillRect(i*32,0,32,h)}});
   plateT=tex(256,80,(g,w,h)=>{g.fillStyle='#ffd21f';g.fillRect(0,0,w,h);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#111';g.font=`800 44px ${F}`;g.textAlign='center';g.fillText('DL 1RA 2026',w/2,56)});
@@ -306,12 +324,18 @@ const BUILD={
     add(g,new THREE.Mesh(new THREE.BoxGeometry(2.3,2.8,8),[side,side,top,top,back,top]),0,1.75,0);
     const wg=new THREE.CylinderGeometry(.45,.45,.3,14).rotateZ(PI/2);for(const x of [-1,1])for(const z of [-2.6,2.6])add(g,new THREE.Mesh(wg,mat(0x151515)),x,.45,z);
     return {m:g,kind:'hard',hw:1.15,hd:4,h:4};},
-  truck(){const g=new THREE.Group(),side=new THREE.MeshLambertMaterial({map:truckSideT}),back=new THREE.MeshLambertMaterial({map:truckBackT}),top=mat(0x1f7fbf);
+  truck(){const g=new THREE.Group(),side=new THREE.MeshLambertMaterial({map:truckSideTs[0]}),back=new THREE.MeshLambertMaterial({map:truckBackTs[0]}),top=new THREE.MeshLambertMaterial({color:0x1f7fbf}),cab=new THREE.MeshLambertMaterial({color:0xffb300});
     add(g,new THREE.Mesh(new THREE.BoxGeometry(2.3,2.5,5),[side,side,top,top,back,top]),0,1.95,0);
-    add(g,box(2.2,2.0,1.7,mat(0xffb300)),0,1.7,-3.4);add(g,box(2.0,.7,.05,mat(0x223344)),0,2.2,-4.26);
+    add(g,box(2.2,2.0,1.7,cab),0,1.7,-3.4);add(g,box(2.0,.7,.05,mat(0x223344)),0,2.2,-4.26);add(g,box(2.3,.35,1.8,cab),0,2.85,-3.4);
     add(g,box(2.1,.4,7,mat(0x222222)),0,.6,-1);
     const wg=new THREE.CylinderGeometry(.48,.48,.32,14).rotateZ(PI/2);for(const x of [-1,1])for(const z of [-3.4,1.2,2.1])add(g,new THREE.Mesh(wg,mat(0x151515)),x,.48,z);
-    return {m:g,kind:'hard',hw:1.15,hd:3.3,oz:-.8,h:4};},
+    for(const x of [-.95,.95]){add(g,box(.5,.55,.04,mat(0x111111)),x,.55,2.62);add(g,box(.14,.14,.02,basic(0xff2a1a)),x,.62,2.65)} // mud flaps
+    const nm=new THREE.Group();add(nm,box(.02,.5,.02,mat(0xeeeeee)),0,-.25,0);add(nm,sph(.1,mat(0xffe135)),0,-.55,0); // nimbu-mirchi
+    for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.04,.32,6),mat(0x2e9e2e));c.rotation.x=PI;add(nm,c,(i-1.5)*.05,-.8,0)}
+    add(g,nm,0,.72,2.6);
+    const o={m:g,kind:'hard',hw:1.15,hd:3.3,oz:-.8,h:4,nm};
+    o.restyle=()=>{const k=floor(random()*truckBackTs.length);back.map=truckBackTs[k];side.map=truckSideTs[k];cab.color.set(truckCabs[k]);top.color.set(truckCabs[k])};
+    return o;},
   barricade(){const g=new THREE.Group();add(g,box(1.9,.5,.12,new THREE.MeshLambertMaterial({map:barrT})),0,.72,0);
     for(const x of [-.8,.8]){add(g,box(.08,.95,.08,mat(0xdddddd)),x,.47,0);add(g,box(.08,.06,.6,mat(0xdddddd)),x,.03,0)}
     return {m:g,kind:'jump',hw:.95,hd:.12,h:.98};},
@@ -344,7 +368,7 @@ const objs=[],pool={};
 function spawn(type,x,y,z){
   const p=pool[type]||(pool[type]=[]);let o=p.pop();
   if(!o){o=BUILD[type]();o.type=type;scene.add(o.m)}
-  o.m.visible=true;o.hit=false;o.mooed=false;o.crossed=false;o.m.position.set(x,y,z);o.m.rotation.set(0,0,0);objs.push(o);return o;
+  o.m.visible=true;o.hit=false;o.mooed=false;o.crossed=false;o.m.position.set(x,y,z);o.m.rotation.set(0,0,0);if(o.restyle)o.restyle();objs.push(o);return o;
 }
 function freeAll(){for(const o of objs){o.m.visible=false;pool[o.type].push(o)}objs.length=0}
 
@@ -401,7 +425,7 @@ function gameOver(title,msg){
 const CRASH={
   cow:['Gau mata!','You hit a cow. On Indian roads the cow always has right of way. Change lanes around them.'],
   bus:['Bus ne rok diya!','You rammed a stopped city bus. Switch lanes early.'],
-  truck:['Horn OK Please!','You crashed into the back of a truck. Should have honked and switched lanes.'],
+  truck:['Buri nazar!','You crashed into the back of a truck. Read the paintwork, honk, and switch lanes.'],
   barricade:['Police naka!','You hit a police barricade. Jump over them with ↑ or a swipe up.'],
   pothole:['Gaddha!','A pothole swallowed your front wheel. Jump over them.']
 };
@@ -413,7 +437,7 @@ function spawnRow(z){
   const easy=dist<150;
   const kinds=[0,1,2].map(()=>{const r=random();
     if(r<.34)return 'coins';
-    if(r<(easy?.55:.68))return pick(easy?['barricade','pothole','cow','bump']:['barricade','pothole','bump','cow','cow','bus','truck','barricade']);
+    if(r<(easy?.55:.68))return pick(easy?['barricade','pothole','cow','bump','truck']:['barricade','pothole','bump','cow','cow','bus','truck','truck','truck','barricade']);
     return 'none';});
   if(kinds.every(hard))kinds[floor(random()*3)]='coins';
   if(kinds.filter(hard).length===2&&easy)kinds[kinds.findIndex(hard)]='none';
@@ -539,6 +563,7 @@ function update(dt){
         if(o.kind==='bump'){o.hit=true;sfx.bump();speed*=.6;if(ground){vy=4.5;ground=false}toast('Dheere chalo!')}
         else{const c=CRASH[o.type];gameOver(c[0],c[1])}
       }
+      if(o.nm)o.nm.rotation.z=sin(t*7+p.z)*.35;
       if(o.type==='cow'&&!o.mooed&&p.z>-35){o.mooed=true;if(random()<.6)sfx.moo()}
     }
     if(p.z>18){o.m.visible=false;pool[o.type].push(o);objs.splice(i,1)}
@@ -566,7 +591,7 @@ function update(dt){
 
 /* ================= BOOT ================= */
 async function init(){
-  try{await Promise.race([Promise.all([document.fonts.load(`700 40px "Baloo 2"`,'चाय ॐ ₹'),document.fonts.load(`800 40px "Baloo 2"`,'HORN')]),new Promise(r=>setTimeout(r,2000))])}catch(e){}
+  try{await Promise.race([Promise.all([document.fonts.load(`700 40px "Baloo 2"`,'चाय ॐ ₹ बुरी नज़र वाले तेरा मुँह काला देखो मगर प्यार से मेरा भारत महान माँ का आशीर्वाद जलने वाले जलते रहो फिर मिलेंगे'),document.fonts.load(`800 40px "Baloo 2"`,'HORN')]),new Promise(r=>setTimeout(r,2000))])}catch(e){}
   makeTextures();
   auto=makeAuto();
   for(const s of [-1,1]){let z=24;for(let i=0;i<20;i++){const b=newBuilding(s);shapeBuilding(b,z);z=b.g.position.z-b.len/2}}
